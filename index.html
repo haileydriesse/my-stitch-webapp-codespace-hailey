@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Tally - Counter App</title>
+    <meta name="description" content="A beautiful counter app with customizable settings"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              colors: {
+                "on-background": "#151c27",
+                "on-surface-variant": "#424754",
+                "on-secondary-fixed-variant": "#454748",
+                "tertiary-fixed-dim": "#ffb786",
+                "on-tertiary-fixed-variant": "#723600",
+                "surface-tint": "#005ac2",
+                "error-container": "#ffdad6",
+                "surface-container-low": "#f0f3ff",
+                "on-error-container": "#93000a",
+                "on-primary-container": "#fefcff",
+                "on-tertiary-fixed": "#311400",
+                "background": "#f9f9ff",
+                "surface-container-high": "#e2e8f8",
+                "outline": "#727785",
+                "on-secondary-container": "#626566",
+                "secondary": "#5c5f60",
+                "tertiary": "#924700",
+                "on-primary-fixed": "#001a42",
+                "primary-container": "#2170e4",
+                "outline-variant": "#c2c6d6",
+                "secondary-fixed": "#e1e3e4",
+                "on-tertiary": "#ffffff",
+                "surface-container-lowest": "#ffffff",
+                "surface-variant": "#dce2f3",
+                "surface-container-highest": "#dce2f3",
+                "surface-bright": "#f9f9ff",
+                "on-error": "#ffffff",
+                "on-secondary-fixed": "#191c1d",
+                "primary-fixed": "#d8e2ff",
+                "surface-container": "#e7eefe",
+                "surface": "#f9f9ff",
+                "on-tertiary-container": "#fffbff",
+                "inverse-on-surface": "#ebf1ff",
+                "surface-dim": "#d3daea",
+                "secondary-fixed-dim": "#c5c7c8",
+                "error": "#ba1a1a",
+                "secondary-container": "#e1e3e4",
+                "tertiary-container": "#b75b00",
+                "on-primary": "#ffffff",
+                "primary-fixed-dim": "#adc6ff",
+                "tertiary-fixed": "#ffdcc6",
+                "inverse-primary": "#adc6ff",
+                "on-surface": "#151c27",
+                "on-secondary": "#ffffff",
+                "primary": "#0058be",
+                "on-primary-fixed-variant": "#004395",
+                "inverse-surface": "#2a313d"
+              },
+              fontFamily: {
+                sans: ["Inter", "system-ui", "sans-serif"]
+              }
+            }
+          }
+        }
+    </script>
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: "Inter", system-ui, sans-serif;
+        }
+        
+        .counter-animate {
+            animation: counterPop 0.15s ease-out;
+        }
+        @keyframes counterPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+        
+        .button-press {
+            transform: scale(0.95) !important;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .slide-up {
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .toast-show {
+            animation: toastShow 1.8s ease-out forwards;
+        }
+        @keyframes toastShow {
+            0% { opacity: 0; transform: translate(-50%, 20px); }
+            10% { opacity: 1; transform: translate(-50%, 0); }
+            80% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, -10px); }
+        }
+        
+        .toggle-switch {
+            transition: all 0.2s ease;
+        }
+        .toggle-switch.active {
+            transform: translateX(24px);
+        }
+        
+        .toggle-track.active {
+            background-color: #0058be;
+        }
+        
+        .dark {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --text-primary: #f0f6fc;
+            --text-secondary: #8b949e;
+            --border-color: #30363d;
+        }
+        .dark body,
+        .dark .bg-background { background-color: var(--bg-primary); color: var(--text-primary); }
+        .dark .bg-surface { background-color: var(--bg-secondary); }
+        .dark .bg-surface-container-low { background-color: #21262d; }
+        .dark .bg-surface-container-lowest { background-color: #1c2128; }
+        .dark .border-outline-variant { border-color: #30363d; }
+        .dark .text-on-surface { color: var(--text-primary); }
+        .dark .text-on-surface-variant { color: var(--text-secondary); }
+    </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex flex-col pt-16 transition-colors duration-300">
+    <!-- TopAppBar -->
+    <header class="fixed top-0 left-0 right-0 bg-surface border-b border-outline-variant flex justify-between items-center px-6 h-16 z-50 backdrop-blur-md bg-surface/95">
+        <div class="text-h1 font-semibold text-on-surface text-2xl tracking-tight">
+            Tally
+        </div>
+        <div class="flex gap-3">
+            <button id="resetBtn" class="text-on-surface-variant hover:bg-surface-container-low p-2 rounded-full transition-all duration-150 flex items-center justify-center active:scale-90" title="Reset counter" aria-label="Reset counter">
+                <span class="material-symbols-outlined text-xl">refresh</span>
+            </button>
+            <button id="settingsBtn" class="text-on-surface-variant hover:bg-surface-container-low p-2 rounded-full transition-all duration-150 flex items-center justify-center active:scale-90" title="Settings" aria-label="Open settings">
+                <span class="material-symbols-outlined text-xl">settings</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex flex-col items-center justify-center px-6 py-8">
+        <div class="flex flex-col items-center gap-8 w-full max-w-[400px]">
+            <!-- Counter Display -->
+            <div id="counterDisplay" class="font-bold text-[120px] text-on-surface leading-none py-8 select-none tracking-tighter transition-all duration-150">
+                0
+            </div>
+            
+            <!-- History Badge -->
+            <div id="historyBadge" class="text-sm text-on-surface-variant opacity-0 transition-opacity duration-200">
+                Session: <span id="sessionCount">0</span> clicks
+            </div>
+            
+            <!-- Controls -->
+            <div class="flex gap-4 w-full">
+                <button id="decrementBtn" class="flex-1 bg-surface-container-lowest border-2 border-outline-variant text-on-surface text-5xl h-[100px] flex items-center justify-center hover:bg-surface-container-low transition-all duration-150 rounded-full shadow-sm hover:shadow-md active:scale-95" aria-label="Decrease counter">
+                    −
+                </button>
+                <button id="incrementBtn" class="flex-1 text-white text-5xl h-[100px] flex items-center justify-center transition-all duration-150 rounded-full shadow-sm hover:shadow-md active:scale-95 bg-blue-500 hover:bg-blue-600" aria-label="Increase counter">
+                    +
+                </button>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div id="quickActions" class="flex gap-3 mt-2 opacity-0 pointer-events-none transition-opacity duration-200">
+                <button data-value="-10" class="px-5 py-2.5 bg-surface-container-lowest border-2 border-outline-variant rounded-full text-sm hover:bg-surface-container-low transition-colors font-medium">-10</button>
+                <button data-value="-5" class="px-5 py-2.5 bg-surface-container-lowest border-2 border-outline-variant rounded-full text-sm hover:bg-surface-container-low transition-colors font-medium">-5</button>
+                <button data-value="5" class="px-5 py-2.5 bg-surface-container-lowest border-2 border-outline-variant rounded-full text-sm hover:bg-surface-container-low transition-colors font-medium">+5</button>
+                <button data-value="10" class="px-5 py-2.5 bg-surface-container-lowest border-2 border-outline-variant rounded-full text-sm hover:bg-surface-container-low transition-colors font-medium">+10</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Actions -->
+    <div class="fixed bottom-6 left-0 right-0 flex justify-center gap-4">
+        <button id="undoBtn" class="opacity-0 pointer-events-none bg-surface-container-low text-on-surface-variant px-4 py-2 rounded-full text-sm flex items-center gap-2 transition-all duration-200 shadow-sm" aria-label="Undo last action">
+            <span class="material-symbols-outlined text-lg">undo</span>
+            <span>Undo</span>
+        </button>
+    </div>
+
+    <!-- Settings Panel -->
+    <div id="settingsPanel" class="fixed inset-0 bg-black/40 z-50 hidden items-center justify-center backdrop-blur-sm fade-in">
+        <div class="bg-surface-container rounded-2xl p-6 w-full max-w-[320px] mx-4 shadow-2xl slide-up">
+            <div class="flex justify-between items-center mb-6">
+                <span class="text-2xl font-semibold text-on-surface">Settings</span>
+                <button id="closeSettings" class="text-on-surface-variant hover:bg-surface-container-low p-2 rounded-full" aria-label="Close settings">
+                    <span class="material-symbols-outlined text-xl">close</span>
+                </button>
+            </div>
+            
+            <div class="space-y-6">
+                <!-- Step Size -->
+                <div class="flex justify-between items-center py-2">
+                    <span class="text-base text-on-surface">Step Size</span>
+                    <select id="stepSize" class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-2.5 text-base focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                        <option value="1">1</option>
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                    </select>
+                </div>
+                
+                <!-- Quick Actions Toggle -->
+                <div class="flex justify-between items-center py-2">
+                    <span class="text-base text-on-surface">Quick Actions</span>
+                    <button id="toggleQuickActions" class="w-14 h-7 bg-surface-container-low rounded-full relative transition-colors cursor-pointer" aria-label="Toggle quick actions">
+                        <span class="toggle-switch absolute left-0.5 top-0.5 w-6 h-6 bg-on-surface-variant rounded-full"></span>
+                    </button>
+                </div>
+                
+                <!-- Haptic Feedback Toggle -->
+                <div class="flex justify-between items-center py-2">
+                    <span class="text-base text-on-surface">Haptic Feedback</span>
+                    <button id="toggleHaptic" class="w-14 h-7 bg-surface-container-low rounded-full relative transition-colors cursor-pointer active" aria-label="Toggle haptic feedback">
+                        <span class="toggle-switch absolute left-0.5 top-0.5 w-6 h-6 bg-on-surface-variant rounded-full"></span>
+                    </button>
+                </div>
+                
+                <!-- Dark Mode Toggle -->
+                <div class="flex justify-between items-center py-2">
+                    <span class="text-base text-on-surface">Dark Mode</span>
+                    <button id="toggleDarkMode" class="w-14 h-7 bg-surface-container-low rounded-full relative transition-colors cursor-pointer" aria-label="Toggle dark mode">
+                        <span class="toggle-switch absolute left-0.5 top-0.5 w-6 h-6 bg-on-surface-variant rounded-full"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-24 left-1/2 bg-inverse-surface text-inverse-on-surface px-5 py-2.5 rounded-full text-sm opacity-0 pointer-events-none">
+        Counter reset to 0
+    </div>
+
+    <!-- Keyboard Shortcuts Help -->
+    <div id="keyboardHelp" class="fixed top-20 right-4 bg-surface-container-low text-on-surface-variant px-4 py-2 rounded-lg text-xs opacity-0 pointer-events-none transition-opacity duration-200">
+        <div class="font-medium mb-1">Keyboard Shortcuts</div>
+        <div>+ : Plus key / =</div>
+        <div>- : Minus key</div>
+        <div>0 : Reset</div>
+        <div>Esc : Close</div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // State
+            let counter = 0;
+            let stepSize = 1;
+            let showQuickActions = false;
+            let hapticEnabled = true;
+            let darkMode = false;
+            let sessionClicks = 0;
+            let history = [];
+            let lastState = null;
+
+            // DOM Elements
+            const counterDisplay = document.getElementById('counterDisplay');
+            const incrementBtn = document.getElementById('incrementBtn');
+            const decrementBtn = document.getElementById('decrementBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const settingsBtn = document.getElementById('settingsBtn');
+            const settingsPanel = document.getElementById('settingsPanel');
+            const closeSettings = document.getElementById('closeSettings');
+            const stepSizeSelect = document.getElementById('stepSize');
+            const toggleQuickActions = document.getElementById('toggleQuickActions');
+            const toggleHaptic = document.getElementById('toggleHaptic');
+            const toggleDarkMode = document.getElementById('toggleDarkMode');
+            const quickActions = document.getElementById('quickActions');
+            const quickActionBtns = document.querySelectorAll('[data-value]');
+            const toast = document.getElementById('toast');
+            const sessionCount = document.getElementById('sessionCount');
+            const historyBadge = document.getElementById('historyBadge');
+            const undoBtn = document.getElementById('undoBtn');
+            const keyboardHelp = document.getElementById('keyboardHelp');
+
+            // Utility Functions
+            function triggerHaptic(duration = 15) {
+                if (hapticEnabled && navigator.vibrate) {
+                    navigator.vibrate(duration);
+                }
+            }
+
+            function showToast(message, duration = 1800) {
+                toast.textContent = message;
+                toast.classList.remove('opacity-0', 'pointer-events-none');
+                void toast.offsetWidth;
+                toast.classList.add('toast-show');
+                
+                setTimeout(() => {
+                    toast.classList.remove('toast-show');
+                }, duration);
+            }
+
+            function updateDisplay(animate = true) {
+                counterDisplay.textContent = counter;
+                if (animate) {
+                    counterDisplay.classList.remove('counter-animate');
+                    void counterDisplay.offsetWidth;
+                    counterDisplay.classList.add('counter-animate');
+                }
+            }
+
+            function saveState() {
+                lastState = { counter, stepSize, showQuickActions, hapticEnabled, darkMode };
+            }
+
+            function addToHistory(action, value) {
+                history.push({ action, value, counter: counter });
+                sessionClicks++;
+                sessionCount.textContent = sessionClicks;
+                historyBadge.classList.remove('opacity-0');
+                historyBadge.classList.add('opacity-100');
+                
+                if (history.length > 0) {
+                    undoBtn.classList.remove('opacity-0', 'pointer-events-none');
+                }
+            }
+
+            function undo() {
+                if (history.length === 0) return;
+                
+                const lastAction = history.pop();
+                counter = counter - lastAction.value;
+                history.pop();
+                
+                sessionClicks = Math.max(0, sessionClicks - 1);
+                sessionCount.textContent = sessionClicks;
+                
+                if (history.length === 0) {
+                    undoBtn.classList.add('opacity-0', 'pointer-events-none');
+                    historyBadge.classList.remove('opacity-100');
+                    historyBadge.classList.add('opacity-0');
+                }
+                
+                updateDisplay();
+                triggerHaptic(30);
+                showToast('Undone');
+            }
+
+            // Core Actions
+            function increment() {
+                saveState();
+                counter += stepSize;
+                addToHistory('increment', stepSize);
+                updateDisplay();
+                triggerHaptic();
+                saveToLocalStorage();
+            }
+
+            function decrement() {
+                saveState();
+                counter -= stepSize;
+                addToHistory('decrement', -stepSize);
+                updateDisplay();
+                triggerHaptic();
+                saveToLocalStorage();
+            }
+
+            function reset() {
+                saveState();
+                counter = 0;
+                addToHistory('reset', 0);
+                updateDisplay();
+                triggerHaptic(50);
+                showToast('Counter reset to 0');
+                saveToLocalStorage();
+            }
+
+            function quickAction(value) {
+                saveState();
+                counter += value;
+                addToHistory('quick', value);
+                updateDisplay();
+                triggerHaptic();
+                showToast(value > 0 ? `+${value}` : value);
+                saveToLocalStorage();
+            }
+
+            // UI Updates
+            function updateQuickActions() {
+                if (showQuickActions) {
+                    quickActions.classList.remove('opacity-0', 'pointer-events-none');
+                    quickActions.classList.add('opacity-100');
+                } else {
+                    quickActions.classList.remove('opacity-100');
+                    quickActions.classList.add('opacity-0', 'pointer-events-none');
+                }
+            }
+
+            function updateToggle(button, isActive) {
+                const toggle = button.querySelector('.toggle-switch');
+                if (isActive) {
+                    toggle.classList.add('active');
+                    button.classList.add('active');
+                    button.classList.remove('bg-surface-container-low');
+                    button.classList.add('bg-blue-500');
+                } else {
+                    toggle.classList.remove('active');
+                    button.classList.remove('active');
+                    button.classList.add('bg-surface-container-low');
+                    button.classList.remove('bg-blue-500');
+                }
+            }
+
+            function updateDarkMode() {
+                if (darkMode) {
+                    document.documentElement.classList.add('dark');
+                    toggleDarkMode.classList.add('active');
+                    toggleDarkMode.querySelector('.toggle-switch').classList.add('active');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    toggleDarkMode.classList.remove('active');
+                    toggleDarkMode.querySelector('.toggle-switch').classList.remove('active');
+                }
+            }
+
+            function openSettings() {
+                settingsPanel.classList.remove('hidden');
+                settingsPanel.classList.add('flex');
+                updateToggle(toggleQuickActions, showQuickActions);
+                updateToggle(toggleHaptic, hapticEnabled);
+                updateToggle(toggleDarkMode, darkMode);
+            }
+
+            function closeSettingsPanel() {
+                settingsPanel.classList.add('hidden');
+                settingsPanel.classList.remove('flex');
+            }
+
+            // LocalStorage
+            function saveToLocalStorage() {
+                localStorage.setItem('tallyCounter', counter);
+                localStorage.setItem('tallyStepSize', stepSize);
+                localStorage.setItem('tallyShowQuickActions', showQuickActions);
+                localStorage.setItem('tallyHapticEnabled', hapticEnabled);
+                localStorage.setItem('tallyDarkMode', darkMode);
+            }
+
+            function loadFromLocalStorage() {
+                const savedCounter = localStorage.getItem('tallyCounter');
+                if (savedCounter !== null) {
+                    counter = parseInt(savedCounter) || 0;
+                    updateDisplay(false);
+                }
+
+                const savedStep = localStorage.getItem('tallyStepSize');
+                if (savedStep) {
+                    stepSize = parseInt(savedStep);
+                    stepSizeSelect.value = stepSize;
+                }
+
+                const savedQuickActions = localStorage.getItem('tallyShowQuickActions');
+                if (savedQuickActions === 'true') {
+                    showQuickActions = true;
+                    updateQuickActions();
+                }
+
+                const savedHaptic = localStorage.getItem('tallyHapticEnabled');
+                if (savedHaptic === 'false') {
+                    hapticEnabled = false;
+                }
+
+                const savedDarkMode = localStorage.getItem('tallyDarkMode');
+                if (savedDarkMode === 'true') {
+                    darkMode = true;
+                    updateDarkMode();
+                }
+            }
+
+            // Event Listeners - Main Buttons
+            incrementBtn.addEventListener('click', increment);
+            decrementBtn.addEventListener('click', decrement);
+            resetBtn.addEventListener('click', reset);
+
+            // Keyboard Support
+            incrementBtn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    increment();
+                }
+            });
+
+            decrementBtn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    decrement();
+                }
+            });
+
+            // Quick Action Buttons
+            quickActionBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const value = parseInt(btn.dataset.value);
+                    quickAction(value);
+                });
+            });
+
+            // Settings
+            settingsBtn.addEventListener('click', openSettings);
+            closeSettings.addEventListener('click', closeSettingsPanel);
+
+            settingsPanel.addEventListener('click', (e) => {
+                if (e.target === settingsPanel) {
+                    closeSettingsPanel();
+                }
+            });
+
+            stepSizeSelect.addEventListener('change', (e) => {
+                stepSize = parseInt(e.target.value);
+                showToast(`Step size: ${stepSize}`);
+                saveToLocalStorage();
+            });
+
+            toggleQuickActions.addEventListener('click', () => {
+                showQuickActions = !showQuickActions;
+                updateToggle(toggleQuickActions, showQuickActions);
+                updateQuickActions();
+                saveToLocalStorage();
+            });
+
+            toggleHaptic.addEventListener('click', () => {
+                hapticEnabled = !hapticEnabled;
+                updateToggle(toggleHaptic, hapticEnabled);
+                if (hapticEnabled) {
+                    triggerHaptic(20);
+                }
+                saveToLocalStorage();
+            });
+
+            toggleDarkMode.addEventListener('click', () => {
+                darkMode = !darkMode;
+                updateDarkMode();
+                saveToLocalStorage();
+            });
+
+            // Undo
+            undoBtn.addEventListener('click', undo);
+
+            // Global Keyboard Shortcuts
+            document.addEventListener('keydown', (e) => {
+                // Don't handle if in input
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+                
+                // Settings panel handling
+                if (!settingsPanel.classList.contains('hidden')) {
+                    if (e.key === 'Escape') {
+                        closeSettingsPanel();
+                    }
+                    return;
+                }
+                
+                // Keyboard shortcuts
+                switch(e.key) {
+                    case '+':
+                    case '=':
+                        e.preventDefault();
+                        increment();
+                        break;
+                    case '-':
+                        e.preventDefault();
+                        decrement();
+                        break;
+                    case '0':
+                        e.preventDefault();
+                        reset();
+                        break;
+                    case '?':
+                    case 'Escape':
+                        e.preventDefault();
+                        keyboardHelp.classList.toggle('opacity-0');
+                        keyboardHelp.classList.toggle('pointer-events-none');
+                        break;
+                }
+            });
+
+            // Show keyboard help briefly on load
+            setTimeout(() => {
+                keyboardHelp.classList.remove('opacity-0', 'pointer-events-none');
+                setTimeout(() => {
+                    keyboardHelp.classList.add('opacity-0', 'pointer-events-none');
+                }, 2500);
+            }, 500);
+
+            // Save on page unload
+            window.addEventListener('beforeunload', saveToLocalStorage);
+
+            // Initialize
+            loadFromLocalStorage();
+            
+            // Announce for screen readers
+            counterDisplay.setAttribute('role', 'status');
+            counterDisplay.setAttribute('aria-live', 'polite');
+            
+        })();
+    </script>
+</body>
+</html>
